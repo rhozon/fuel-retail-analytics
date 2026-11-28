@@ -11,8 +11,8 @@
     rise: 'Alta de custo', fall: 'Queda de custo', weeks: 'Semanas', cum: 'Repasse acumulado (fração da variação do custo)',
     sumUp: 'Repasse em 4 semanas, altas', sumDn: 'Repasse em 4 semanas, quedas', pval: 'Teste de simetria, p', lr: 'Repasse de longo prazo',
     shock: 'Variação do preço da distribuidora (R$ por litro)', pathTitle: 'Variação esperada do preço, R$ por litro', check: 'Conferência com o Python',
-    head: ['Estado', 'Bomba: altas', 'Bomba: quedas', 'p', 'q (BH)', 'Produtor: altas', 'Produtor: quedas', 'p', 'Longo prazo'],
-    allNote: 'Somas dos coeficientes de curto prazo (semana do choque e três seguintes). q é o p-valor corrigido por Benjamini-Hochberg nos 27 estados.',
+    head: ['Estado', 'Bomba: altas', 'Bomba: quedas', 'p', 'q (BH)', 'Bomba: longo prazo', 'Produtor para distribuidora: longo prazo'],
+    allNote: 'Somas dos coeficientes de curto prazo (semana do choque e três seguintes). q é o p-valor corrigido por Benjamini-Hochberg nos 27 estados. Do produtor para a distribuidora só a parcela de longo prazo é mostrada: a dinâmica semanal dessa etapa não fica identificada nesta janela (mudanças de imposto e da mistura de etanol).',
     brand: 'Preço em relação à média do município na semana (%)', majors: 'Grandes bandeiras', others: 'Outras bandeiras', white: 'Bandeira branca (referência)',
     near: 'Concorrentes no mesmo CEP de 5 dígitos', none: 'nenhum (referência)', disp: 'Dispersão de preços por tamanho do município',
     cv: 'Coeficiente de variação (mediana)', gap: 'Diferença entre o 9º e o 1º decil, R$ (mediana)', stations: 'postos',
@@ -28,8 +28,8 @@
     rise: 'Cost rise', fall: 'Cost fall', weeks: 'Weeks', cum: 'Cumulative pass-through (share of the cost change)',
     sumUp: 'Pass-through in 4 weeks, rises', sumDn: 'Pass-through in 4 weeks, falls', pval: 'Symmetry test, p', lr: 'Long-run pass-through',
     shock: 'Change in the distribution price (R$ per litre)', pathTitle: 'Expected price change, R$ per litre', check: 'Check against Python',
-    head: ['State', 'Pump: rises', 'Pump: falls', 'p', 'q (BH)', 'Producer: rises', 'Producer: falls', 'p', 'Long run'],
-    allNote: 'Sums of the short-run coefficients (the week of the shock and the next three). q is the p-value corrected by Benjamini-Hochberg across the 27 states.',
+    head: ['State', 'Pump: rises', 'Pump: falls', 'p', 'q (BH)', 'Pump: long run', 'Producer to distributor: long run'],
+    allNote: 'Sums of the short-run coefficients (the week of the shock and the next three). q is the p-value corrected by Benjamini-Hochberg across the 27 states. From producer to distributor only the long-run share is shown: the weekly dynamics of that stage are not identified in this window (tax and ethanol-blend changes).',
     brand: 'Price relative to the municipality-week mean (%)', majors: 'Major brands', others: 'Other brands', white: 'White flag (reference)',
     near: 'Competitors in the same 5-digit postal code', none: 'none (reference)', disp: 'Price dispersion by size of municipality',
     cv: 'Coefficient of variation (median)', gap: 'Gap between the 90th and 10th percentile, R$ (median)', stations: 'stations',
@@ -75,11 +75,8 @@
     var cards = el('div', {class: 'fuel-cards'}); p.appendChild(cards);
     var cU = card(cards, T.sumUp), cD = card(cards, T.sumDn), cP = card(cards, T.pval), cL = card(cards, T.lr);
     var ch = new Chart(box(p), {type: 'line', data: {labels: [], datasets: []}, options: opts(function (v) { return fmt(v, 2); })});
-    var grid = el('div', {class: 'fuel-split'}); p.appendChild(grid);
-    var a1 = el('div'), a2 = el('div'); grid.appendChild(a1); grid.appendChild(a2);
-    a1.appendChild(el('h4', {}, T.pump)); a2.appendChild(el('h4', {}, T.upstream));
-    var i1 = new Chart(box(a1, 'fuel-chart-s'), {type: 'line', data: {labels: [], datasets: []}, options: opts(function (v) { return fmt(v, 1); }, T.weeks)});
-    var i2 = new Chart(box(a2, 'fuel-chart-s'), {type: 'line', data: {labels: [], datasets: []}, options: opts(function (v) { return fmt(v, 1); }, T.weeks)});
+    p.appendChild(el('h4', {}, T.pump + ': ' + T.cum.toLowerCase()));
+    var i1 = new Chart(box(p, 'fuel-chart-s'), {type: 'line', data: {labels: [], datasets: []}, options: opts(function (v) { return fmt(v, 1); }, T.weeks)});
     function irf(chart, d) {
       chart.data.labels = d.up.map(function (_, i) { return i; });
       chart.data.datasets = [{label: T.rise, data: d.up, borderColor: C.red, borderWidth: 2, pointRadius: 0}, {label: T.fall, data: d.down, borderColor: C.blue, borderWidth: 2, pointRadius: 0}];
@@ -87,15 +84,15 @@
     }
     function upd() {
       var s = sS.value, r = rowOf(D, s), x = D.series[s];
-      cU.v.textContent = fmt(r.pump.sum_up, 2) + ' / ' + fmt(r.upstream.sum_up, 2); cU.s.textContent = T.pump + ' / ' + T.upstream.toLowerCase();
-      cD.v.textContent = fmt(r.pump.sum_down, 2) + ' / ' + fmt(r.upstream.sum_down, 2); cD.s.textContent = '';
-      cP.v.textContent = fmt(r.pump.symmetry_p, 3) + ' / ' + fmt(r.upstream.symmetry_p, 3); cP.s.textContent = 'q ' + fmt(r.pump.symmetry_q, 2) + ' / ' + fmt(r.upstream.symmetry_q, 2);
-      cL.v.textContent = fmt(r.pump.long_run, 2) + ' / ' + fmt(r.upstream.long_run, 2); cL.s.textContent = '';
+      cU.v.textContent = fmt(r.pump.sum_up, 2); cU.s.textContent = T.pump;
+      cD.v.textContent = fmt(r.pump.sum_down, 2); cD.s.textContent = T.pump;
+      cP.v.textContent = fmt(r.pump.symmetry_p, 3); cP.s.textContent = 'q (BH) ' + fmt(r.pump.symmetry_q, 2);
+      cL.v.textContent = fmt(r.pump.long_run, 2); cL.s.textContent = T.pump;
       ch.data.labels = x.weeks;
       ch.data.datasets = [{label: T.retail, data: x.retail, borderColor: C.main, borderWidth: 2, pointRadius: 0},
         {label: T.dist, data: x.distribution, borderColor: C.alt, borderWidth: 1.5, pointRadius: 0},
         {label: T.prod, data: x.producer, borderColor: C.grey, borderWidth: 1.5, pointRadius: 0}];
-      ch.update(); irf(i1, r.irf_pump); irf(i2, r.irf_upstream);
+      ch.update(); irf(i1, r.irf_pump);
     }
     sS.addEventListener('change', upd); upd();
   }
@@ -128,7 +125,7 @@
       D.passthrough.states.map(function (r) {
         var sig = function (q) { return q < 0.05 ? ' class="sig"' : ''; };
         return '<tr><td>' + r.state + '</td><td>' + fmt(r.pump.sum_up, 2) + '</td><td>' + fmt(r.pump.sum_down, 2) + '</td><td>' + fmt(r.pump.symmetry_p, 3) + '</td><td' + sig(r.pump.symmetry_q) + '>' + fmt(r.pump.symmetry_q, 2) +
-          '</td><td>' + fmt(r.upstream.sum_up, 2) + '</td><td>' + fmt(r.upstream.sum_down, 2) + '</td><td>' + fmt(r.upstream.symmetry_p, 3) + '</td><td>' + fmt(r.upstream.long_run, 2) + '</td></tr>';
+          '</td><td>' + fmt(r.pump.long_run, 2) + '</td><td>' + fmt(r.upstream.long_run, 2) + '</td></tr>';
       }).join('') + '</tbody>';
     p.appendChild(el('p', {class: 'fuel-note'}, T.allNote));
   }
