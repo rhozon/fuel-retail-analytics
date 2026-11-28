@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fuel-retail-analytics"
+version = "0.1.0"
+description = "Fuel retail in Brazil on public ANP data: asymmetric price pass-through from refinery to pump, local competition and price dispersion, and demand forecasting with hierarchical reconciliation, on a Delta lakehouse with a Databricks bundle."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Rodrigo Hermont Ozon" }]
+dependencies = ["numpy>=1.26", "pandas>=2.1", "pyarrow>=14", "scipy>=1.11", "statsmodels>=0.14", "scikit-learn>=1.4",
+                "duckdb>=1.0", "deltalake>=0.25", "xlrd>=2", "openpyxl>=3", "pyyaml>=6"]
+
+[project.optional-dependencies]
+track = ["mlflow>=3"]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+include = ["fuelx*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

@@ -1,0 +1,56 @@
+# Databricks Asset Bundle: the pipeline as a weekly job on Azure Databricks, with tables in Unity
+# Catalog (catalog.schema.table), lineage captured by Unity Catalog, and runs logged to the
+# workspace's MLflow. Needs a workspace and a token, not included:
+#   databricks bundle validate -t dev
+#   databricks bundle deploy -t dev
+#   databricks bundle run fuel_retail_pipeline -t dev
+bundle:
+  name: fuel-retail-analytics
+
+variables:
+  catalog:
+    default: main
+  schema:
+    default: fuel_retail
+  raw_volume:
+    description: Unity Catalog volume with the ANP files as published
+    default: /Volumes/main/fuel_retail/raw
+
+resources:
+  jobs:
+    fuel_retail_pipeline:
+      name: fuel-retail-pipeline
+      schedule:
+        quartz_cron_expression: "0 0 6 ? * TUE"   # ANP publishes the weekly survey on Fridays and Saturdays
+        timezone_id: America/Sao_Paulo
+        pause_status: PAUSED
+      job_clusters:
+        - job_cluster_key: small
+          new_cluster:
+            spark_version: 15.4.x-cpu-ml-scala2.12
+            node_type_id: Standard_D4ds_v5
+            num_workers: 2
+            data_security_mode: SINGLE_USER
+      tasks:
+        - task_key: bronze_silver
+          job_cluster_key: small
+          spark_python_task:
+            python_file: ./databricks/01_bronze_silver.py
+            parameters: ["${var.raw_volume}", "${var.catalog}", "${var.schema}"]
+        - task_key: gold
+          depends_on: [{task_key: bronze_silver}]
+          job_cluster_key: small
+          spark_python_task:
+            python_file: ./databricks/02_gold.py
+            parameters: ["${var.catalog}", "${var.schema}"]
+        - task_key: models
+          depends_on: [{task_key: gold}]
+          job_cluster_key: small
+          spark_python_task:
+            python_file: ./databricks/03_models.py
+            parameters: ["${var.raw_volume}", "${var.catalog}", "${var.schema}"]
+
+targets:
+  dev:
+    mode: development
+    default: true
